@@ -46,11 +46,12 @@ tcc-ecomapeia/
     │   ├── main.dart                          # Entrypoint + gate inicial de onboarding
     │   ├── config/api_config.dart             # Endpoints REST (AWS EC2) e timeout
     │   ├── constants/categorias_residuos.dart # 5 categorias NBR 10.004 e textos educativos
-    │   ├── models/                            # OcorrenciaModel e UsuarioModel (parsing defensivo)
-    │   ├── services/                          # AuthService, OcorrenciaService, OnboardingService, ConfiguracoesService
+    │   ├── models/                            # OcorrenciaModel, UsuarioModel (com perfil/status) e admin_models
+    │   ├── services/                          # AuthService, OcorrenciaService, AdminService, AdminPdfService, OnboardingService, ConfiguracoesService
     │   ├── utils/seguranca_validators.dart    # Anti-Fake GPS, limites de upload e sanitização
     │   ├── screens/
-    │   │   ├── eco_mapeia_shell_screen.dart   # Shell principal de 4 abas e estado compartilhado
+    │   │   ├── eco_mapeia_shell_screen.dart   # Shell principal de 4 abas (cidadão) e roteamento automático admin
+    │   │   ├── admin/                         # Painel Administrativo (AdminShellScreen, Dashboard, Relatórios, Gestão, Perfil, Usuários)
     │   │   ├── sobre_onboarding_screen.dart   # Carrossel de 3 slides (1º acesso e "Sobre o EcoMapeia")
     │   │   ├── tabs/                          # inicio_tab, mapa_tab, historico_tab, configuracoes_tab
     │   │   ├── auth_screen.dart               # Login e cadastro LGPD com checklist de senha forte
@@ -58,7 +59,7 @@ tcc-ecomapeia/
     │   │   ├── ajuda_screen.dart              # Guia educativo de resíduos e Saúde Única
     │   │   ├── contatos_screen.dart           # Canais públicos (156) e suporte
     │   │   └── mapa_principal_screen.dart     # Tela legada preservada para compatibilidade de testes
-    │   └── widgets/                           # EcoHeaderCurvo/EcoMarcadorGota, NovaDenunciaSheet, DetalhesOcorrenciaSheet, AppDrawer
+    │   └── widgets/                           # EcoHeaderCurvo, NovaDenunciaSheet, DetalhesOcorrenciaSheet, AppDrawer e widgets/admin/
     ├── test/                                  # Suítes unitárias, de widgets e segurança (AppSec)
     └── vault/tcc/                             # Base acadêmica Obsidian do TCC
 ```
@@ -76,8 +77,8 @@ tcc-ecomapeia/
 | [`docs/api-e-seguranca.md`](docs/api-e-seguranca.md) | Contrato REST (AWS EC2 / S3), tratamento `401`/`409` e controles OWASP MASVS & LGPD |
 | [`docs/desenvolvimento-e-testes.md`](docs/desenvolvimento-e-testes.md) | Setup, comandos (`analyze`, `test`, `chrome`, `apk`), mapa da suíte de testes e política documental |
 | [`.agents/skills/tdd-bugfix-e-desenvolvimento/SKILL.md`](.agents/skills/tdd-bugfix-e-desenvolvimento/SKILL.md) | Skill especializada de TDD para correção de bugs e novas funcionalidades |
-| [`docs/superpowers/specs/`](docs/superpowers/specs/2026-12-08-app-shell-4-abas-design.md) | Especificações de design aprovadas (Onboarding e Shell de 4 Abas) |
-| [`docs/superpowers/plans/`](docs/superpowers/plans/2026-12-08-app-shell-4-abas.md) | Planos de implementação correspondentes às specs |
+| [`docs/superpowers/specs/`](docs/superpowers/specs/2026-12-10-painel-administrativo-design.md) | Especificações de design aprovadas (Onboarding, Shell de 4 Abas e Painel Administrativo) |
+| [`docs/superpowers/plans/`](docs/superpowers/plans/2026-12-10-painel-administrativo.md) | Planos de implementação correspondentes às specs |
 | [`app_zeladoria_feira/vault/tcc/00 - EcoMapeia (MOC).md`](app_zeladoria_feira/vault/tcc/00%20-%20EcoMapeia%20(MOC).md) | Índice (MOC) do cofre acadêmico Obsidian do TCC |
 | [`releases/README.md`](releases/README.md) | Instruções sobre geração e armazenamento local de APKs |
 

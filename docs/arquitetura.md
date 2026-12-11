@@ -9,12 +9,13 @@ Este documento descreve a organização técnica do módulo Flutter localizado e
 | `lib/` | Ponto de entrada e gate inicial de onboarding | `main.dart` |
 | `lib/config/` | URLs da API REST e timeout HTTP | `api_config.dart` |
 | `lib/constants/` | Catálogo imutável das 5 categorias de resíduos (ABNT NBR 10.004) e textos educativos | `categorias_residuos.dart` |
-| `lib/models/` | Modelos imutáveis com parsing defensivo e sanitização | `ocorrencia_model.dart`, `usuario_model.dart` |
-| `lib/services/` | Comunicação HTTP, sessão criptografada e preferências locais | `auth_service.dart`, `ocorrencia_service.dart`, `onboarding_service.dart`, `configuracoes_service.dart` |
+| `lib/models/` | Modelos imutáveis com parsing defensivo e sanitização | `ocorrencia_model.dart`, `usuario_model.dart`, `admin_models.dart` |
+| `lib/services/` | Comunicação HTTP, sessão criptografada, preferências locais, gestão administrativa híbrida e PDF | `auth_service.dart`, `ocorrencia_service.dart`, `admin_service.dart`, `admin_pdf_service.dart`, `onboarding_service.dart`, `configuracoes_service.dart` |
 | `lib/utils/` | Validadores centralizados (entrada, GPS, upload, URLs e erros) | `seguranca_validators.dart` |
-| `lib/screens/` | Telas principais, shell de 4 abas e telas auxiliares | `eco_mapeia_shell_screen.dart`, `sobre_onboarding_screen.dart`, `auth_screen.dart`, `conta_screen.dart`, `ajuda_screen.dart`, `contatos_screen.dart`, `mapa_principal_screen.dart` |
-| `lib/screens/tabs/` | As 4 abas do shell principal | `inicio_tab.dart`, `mapa_tab.dart`, `historico_tab.dart`, `configuracoes_tab.dart` |
-| `lib/widgets/` | Componentes reutilizáveis e bottom sheets | `eco_header_curvo.dart`, `nova_denuncia_sheet.dart`, `detalhes_ocorrencia_sheet.dart`, `app_drawer.dart` |
+| `lib/screens/` | Telas principais, shell cidadão e telas auxiliares | `eco_mapeia_shell_screen.dart`, `sobre_onboarding_screen.dart`, `auth_screen.dart`, `conta_screen.dart`, `ajuda_screen.dart`, `contatos_screen.dart`, `mapa_principal_screen.dart` |
+| `lib/screens/admin/` | Painel Administrativo (4 abas + perfil + edição de usuários) | `admin_shell_screen.dart`, `admin_dashboard_tab.dart`, `admin_relatorios_tab.dart`, `admin_gestao_tab.dart`, `admin_perfil_screen.dart`, `admin_editar_usuario_screen.dart` |
+| `lib/screens/tabs/` | As 4 abas do shell cidadão | `inicio_tab.dart`, `mapa_tab.dart`, `historico_tab.dart`, `configuracoes_tab.dart` |
+| `lib/widgets/` | Componentes reutilizáveis, bottom sheets e gráficos/modais admin | `eco_header_curvo.dart`, `nova_denuncia_sheet.dart`, `detalhes_ocorrencia_sheet.dart`, `app_drawer.dart`, `admin/admin_charts.dart`, `admin/admin_ocorrencia_detalhes_sheet.dart`, `admin/admin_categoria_editor_sheet.dart` |
 
 ## Fluxo de Inicialização e Navegação
 
@@ -35,7 +36,14 @@ flowchart TD
     T1 --> S2["AjudaScreen / ContatosScreen / ContaScreen / SobreOnboardingScreen"]
     T4 --> S2
     T3 --> S3["DetalhesOcorrenciaSheet"]
+    D -- "Login com conta ADMIN" --> ADM["AdminShellScreen\n(Início | Mapa | Relatórios | Admin)"]
+    ADM -- "Admin v / Sair da Conta" --> D
 ```
+
+## Painel Administrativo (`AdminShellScreen`)
+
+- Quando `authService.isLoggedIn && authService.isAdmin`, o `EcoMapeiaShellScreen` direciona automaticamente a interface para o **`AdminShellScreen`**, mantendo 4 abas dedicadas: **Início** (Dashboard executivo com KPIs, gráficos e pendências), **Mapa** (`MapaTab` conectado ao `AdminOcorrenciaDetalhesSheet`), **Relatórios** (filtros por período, gráficos nativos em `CustomPainter`, distribuição por região e exportação real em **PDF** via `AdminPdfService`) e **Admin** (pílulas *Usuários*, *Ocorrências*, *Categorias*, *Configurações* e *Auditoria*, mais *Ações Rápidas* e atalho para `AdminPerfilScreen`).
+- **`AdminService`** (`ChangeNotifier`) centraliza a camada híbrida preparada para backend: sincroniza ocorrências da API EC2 com sobreposições locais persistidas, gerencia usuários integrados ao login local, categorias (protegendo as 5 NBR 10.004), configurações do sistema (incluindo *Modo de Manutenção* refletido no shell cidadão) e trilha de auditoria automática.
 
 ## Gestão de Estado Compartilhado
 

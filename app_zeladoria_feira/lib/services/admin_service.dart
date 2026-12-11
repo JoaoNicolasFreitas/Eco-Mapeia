@@ -12,7 +12,7 @@ import '../utils/seguranca_validators.dart';
 import 'auth_service.dart';
 
 class AdminService extends ChangeNotifier {
-  AdminService({AuthService? authService}) : _authService = authService;
+  AdminService({this.authService});
 
   static const String _keyUsuarios = 'admin_usuarios_v1';
   static const String _keyCategorias = 'admin_categorias_v1';
@@ -20,7 +20,7 @@ class AdminService extends ChangeNotifier {
   static const String _keyOverlays = 'admin_ocorrencias_overlay_v1';
   static const String _keyAuditoria = 'admin_auditoria_v1';
 
-  final AuthService? _authService;
+  final AuthService? authService;
 
   bool _inicializado = false;
   List<OcorrenciaModel> _ocorrenciasApi = const <OcorrenciaModel>[];
@@ -290,8 +290,8 @@ class AdminService extends ChangeNotifier {
     _usuarios = <AdminUsuario>[novo, ..._usuarios];
     await _persistirUsuarios();
 
-    if (_authService != null) {
-      await _authService.sincronizarCredencialLocal(
+    if (authService != null) {
+      await authService!.sincronizarCredencialLocal(
         idUsuario: novo.id,
         nome: novo.nome,
         email: novo.email,
@@ -395,8 +395,8 @@ class AdminService extends ChangeNotifier {
     _usuarios = copia;
     await _persistirUsuarios();
 
-    if (_authService != null) {
-      await _authService.sincronizarCredencialLocal(
+    if (authService != null) {
+      await authService!.sincronizarCredencialLocal(
         idUsuario: atualizado.id,
         nome: atualizado.nome,
         email: atualizado.email,
@@ -463,8 +463,8 @@ class AdminService extends ChangeNotifier {
     _usuarios = _usuarios.where((AdminUsuario u) => u.id != idUsuario).toList();
     await _persistirUsuarios();
 
-    if (_authService != null) {
-      await _authService.removerCredencialLocal(alvo.email);
+    if (authService != null) {
+      await authService!.removerCredencialLocal(alvo.email);
     }
 
     await _registrarAuditoria(

@@ -35,7 +35,15 @@ flutter build apk --release --build-name=1.0 --build-number=1
 | `test/eco_mapeia_shell_test.dart` | Navegação das 4 abas, busca/filtros, abas `Todas`/`Minhas`/`Validadas`, switches, modais em `320×568` + fonte `1.5x`, guarda de double-tap e redimensionamento |
 | `test/ocorrencia_service_test.dart` | Modelos (`UsuarioModel`, `OcorrenciaModel`), UTF-8, `Bearer` token, multipart e conflito `HTTP 409` |
 | `test/security_test.dart` | Controles OWASP MASVS: limites de entrada, campos de senha, Fake GPS (`isMocked`), upload seguro e proteção contra double-tap |
+| `test/admin_auth_test.dart` | Perfis de acesso (`UsuarioModel`), login administrativo híbrido, credenciais locais criptografadas em `FlutterSecureStorage`, bloqueio de conta inativa e troca de senha |
+| `test/admin_service_test.dart` | Guarda `isAdmin`, moderação de ocorrências com justificativa obrigatória, CRUD de usuários/categorias (proteção NBR 10.004 e último admin), configurações, métricas/regiões e auditoria |
+| `test/admin_pdf_and_charts_test.dart` | Geração de PDF binário válido (`%PDF-`), callback de entrega e gráficos nativos (`AdminEvolucaoLineChart`, `AdminCategoriasPieChart`) em largura compacta |
+| `test/admin_secondary_screens_test.dart` | Modais de moderação de ocorrências e editor de categorias, tela `Minha Conta (Admin)` e tela `Cadastrar/Editar Usuário` |
+| `test/admin_tabs_test.dart` | Abas `AdminDashboardTab`, `AdminRelatoriosTab` (incluindo exportação PDF) e `AdminGestaoTab` (5 pílulas de gestão) |
+| `test/admin_panel_widget_test.dart` | Fluxo ponta a ponta: login admin → redirecionamento automático ao `AdminShellScreen` → moderação + Modo de Manutenção → logout → continuidade no modo cidadão + zero overflow em `320×568` (`1.5x`) e `1280×800` |
 | `test/widget_test.dart` | Testes legados de `MapaPrincipalScreen`, `DetalhesOcorrenciaSheet`, `NovaDenunciaSheet`, `AuthScreen`, `AjudaScreen`, `ContatosScreen` e `ContaScreen` |
+
+> **Credencial administrativa local (demonstração TCC / modo híbrido):** quando o backend EC2 não possuir conta com `perfil: "ADMIN"`, o aplicativo reconhece a credencial inicial `admin@ecomapeia.com.br` / `Admin@2026` (armazenada com hash SHA-256 no `FlutterSecureStorage` e editável via *Minha Conta (Admin)*).
 
 > **Nota de ambiente (Flutter 3.47.2):** em `flutter test` completo, 2 testes pré-existentes de telas não alteradas (`AjudaScreen` em `widget_test.dart` e `NovaDenunciaSheet` em `security_test.dart`) falham por incompatibilidade de asserção/rótulo sob esta versão do SDK. Ao alterar qualquer código, execute os testes específicos do módulo alterado e verifique se nenhuma nova regressão foi introduzida na suíte completa.
 
