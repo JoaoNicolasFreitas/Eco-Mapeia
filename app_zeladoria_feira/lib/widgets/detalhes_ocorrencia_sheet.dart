@@ -649,10 +649,20 @@ class StatusColetaBadge extends StatelessWidget {
       'COLETADO' ||
       'CONCLUIDO' ||
       'CONCLUÍDO' ||
-      'RESOLVIDO' => (
+      'RESOLVIDO' ||
+      'RESOLVIDA' => (
         const Color(0xFFDCFCE7),
         const Color(0xFF86EFAC),
         const Color(0xFF15803D),
+        normalizado.replaceAll('_', ' '),
+      ),
+      'INVALIDADA' ||
+      'INVALIDADO' ||
+      'CANCELADA' ||
+      'CANCELADO' => (
+        const Color(0xFFE2E8F0),
+        const Color(0xFFCBD5E1),
+        const Color(0xFF475569),
         normalizado.replaceAll('_', ' '),
       ),
       'EM ROTA DE COLETA' ||

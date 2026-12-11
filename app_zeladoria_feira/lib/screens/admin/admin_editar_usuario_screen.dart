@@ -133,6 +133,18 @@ class _AdminEditarUsuarioScreenState extends State<AdminEditarUsuarioScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: widget.authService,
+      builder: (BuildContext context, _) {
+        if (!widget.authService.isAdmin) {
+          return const Scaffold(backgroundColor: EcoThemeTokens.surface);
+        }
+        return _buildConteudo(context);
+      },
+    );
+  }
+
+  Widget _buildConteudo(BuildContext context) {
     final List<RegistroAuditoria> historico = _ehEdicao
         ? widget.adminService.historicoUsuario(
             widget.usuarioInicial!.id,

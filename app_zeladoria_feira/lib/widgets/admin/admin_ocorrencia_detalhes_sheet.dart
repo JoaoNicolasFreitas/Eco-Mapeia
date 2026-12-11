@@ -66,6 +66,7 @@ class _AdminOcorrenciaDetalhesSheetState
         return StatefulBuilder(
           builder: (BuildContext ctx, StateSetter setDialogState) {
             return AlertDialog(
+              scrollable: true,
               title: const Text('Invalidar denúncia'),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -151,6 +152,7 @@ class _AdminOcorrenciaDetalhesSheetState
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
+          scrollable: true,
           title: const Text('Excluir denúncia'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -580,19 +582,22 @@ class _AdminOcorrenciaDetalhesSheetState
   }) {
     return Container(
       width: largura,
-      height: 110,
+      constraints: const BoxConstraints(minHeight: 100),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
         color: cat.cor.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: cat.cor.withValues(alpha: 0.28)),
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: <Widget>[
           Icon(cat.icone, color: cat.cor, size: 32),
           const SizedBox(height: 6),
           const Text(
             'Sem foto anexada ou imagem indisponível',
+            textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: EcoThemeTokens.inkMuted),
           ),
         ],

@@ -41,6 +41,7 @@ flutter build apk --release --build-name=1.0 --build-number=1
 | `test/admin_secondary_screens_test.dart` | Modais de moderação de ocorrências e editor de categorias, tela `Minha Conta (Admin)` e tela `Cadastrar/Editar Usuário` |
 | `test/admin_tabs_test.dart` | Abas `AdminDashboardTab`, `AdminRelatoriosTab` (incluindo exportação PDF) e `AdminGestaoTab` (5 pílulas de gestão) |
 | `test/admin_panel_widget_test.dart` | Fluxo ponta a ponta: login admin → redirecionamento automático ao `AdminShellScreen` → moderação + Modo de Manutenção → logout → continuidade no modo cidadão + zero overflow em `320×568` (`1.5x`) e `1280×800` |
+| `test/admin_review_fixes_test.dart` | Regressões de segurança e estabilidade da revisão final: isolamento de token local contra 401 EC2, fechamento de rotas admin no logout, preservação de promoção local em `/auth/me`, proteção contra colisão de ID/e-mail, badges `RESOLVIDA`/`INVALIDADA`, fronteiras de região e diálogo scrollável em `320×568` (`1.5x`) |
 | `test/widget_test.dart` | Testes legados de `MapaPrincipalScreen`, `DetalhesOcorrenciaSheet`, `NovaDenunciaSheet`, `AuthScreen`, `AjudaScreen`, `ContatosScreen` e `ContaScreen` |
 
 > **Credencial administrativa local (demonstração TCC / modo híbrido):** quando o backend EC2 não possuir conta com `perfil: "ADMIN"`, o aplicativo reconhece a credencial inicial `admin@ecomapeia.com.br` / `Admin@2026` (armazenada com hash SHA-256 no `FlutterSecureStorage` e editável via *Minha Conta (Admin)*).

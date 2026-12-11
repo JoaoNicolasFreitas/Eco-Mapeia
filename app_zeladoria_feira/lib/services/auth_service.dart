@@ -83,18 +83,31 @@ class AuthService extends ChangeNotifier {
       if (tokenSalvo != null &&
           tokenSalvo.trim().isNotEmpty &&
           SegurancaValidators.validarEmail(emailNormalizado) == null) {
-        final bool ativo = ativoSalvo == null
+        final Map<String, Map<String, dynamic>> credenciaisLocais =
+            await _lerCredenciaisLocais();
+        final Map<String, dynamic>? registroLocal =
+            credenciaisLocais[emailNormalizado];
+        final bool ativoSalvoBool = ativoSalvo == null
             ? true
             : ativoSalvo.trim().toLowerCase() != 'false';
-        if (!ativo) {
+        final bool ativoLocal =
+            registroLocal == null || registroLocal['ativo'] != false;
+
+        if (!ativoSalvoBool || !ativoLocal) {
           await logout();
         } else {
+          String perfilFinal = UsuarioModel.normalizarPerfil(perfilSalvo);
+          if (registroLocal != null &&
+              UsuarioModel.normalizarPerfil(registroLocal['perfil']) ==
+                  'ADMIN') {
+            perfilFinal = 'ADMIN';
+          }
           _token = tokenSalvo.trim();
           _usuario = UsuarioModel(
             idUsuario: int.tryParse((idSalvoStr ?? '').trim()) ?? 0,
             nome: SegurancaValidators.sanitizarLinhaUnica(nomeSalvo ?? ''),
             email: emailNormalizado,
-            perfil: UsuarioModel.normalizarPerfil(perfilSalvo),
+            perfil: perfilFinal,
             ativo: true,
           );
         }
@@ -342,6 +355,17 @@ class AuthService extends ChangeNotifier {
     }
 
     final String emailAnterior = atual.email;
+    if (emailNormalizado != emailAnterior) {
+      final Map<String, Map<String, dynamic>> existentes =
+          await _lerCredenciaisLocais();
+      if (existentes.containsKey(emailNormalizado)) {
+        throw const AuthApiException(
+          'Já existe outra conta cadastrada com este e-mail.',
+          statusCode: 409,
+        );
+      }
+    }
+
     final UsuarioModel atualizado = atual.copyWith(
       nome: nomeSanitizado,
       email: emailNormalizado,
@@ -554,7 +578,23 @@ class AuthService extends ChangeNotifier {
 
       final dynamic decoded = jsonDecode(bodyUtf8);
       if (decoded is Map<String, dynamic>) {
-        final UsuarioModel perfilAtualizado = UsuarioModel.fromJson(decoded);
+        UsuarioModel perfilAtualizado = UsuarioModel.fromJson(decoded);
+        final Map<String, Map<String, dynamic>> credenciaisLocais =
+            await _lerCredenciaisLocais();
+        final Map<String, dynamic>? registroLocal =
+            credenciaisLocais[perfilAtualizado.email];
+
+        if (!perfilAtualizado.ativo ||
+            (registroLocal != null && registroLocal['ativo'] == false)) {
+          await logout();
+          return;
+        }
+        if (registroLocal != null &&
+            !perfilAtualizado.isAdmin &&
+            UsuarioModel.normalizarPerfil(registroLocal['perfil']) == 'ADMIN') {
+          perfilAtualizado = perfilAtualizado.copyWith(perfil: 'ADMIN');
+        }
+
         await _salvarSessaoSegura(
           token: tokenAtual.trim(),
           usuario: perfilAtualizado,

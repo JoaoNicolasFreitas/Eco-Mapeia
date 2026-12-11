@@ -66,6 +66,7 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
 
   int _abaAtual = 0;
   int _versaoCarga = 0;
+  bool _eraAdmin = false;
   List<OcorrenciaModel> _ocorrencias = const <OcorrenciaModel>[];
   List<OcorrenciaModel> _minhasOcorrencias = const <OcorrenciaModel>[];
   String? _erroMinhas;
@@ -86,11 +87,25 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
     _ocorrenciaService = widget.ocorrenciaService ?? OcorrenciaService();
     _authService = widget.authService ?? AuthService();
     _adminService = widget.adminService ?? AdminService(authService: _authService);
+    _eraAdmin = _authService.isAdmin;
+    _authService.addListener(_onAuthChanged);
     _inicializar();
+  }
+
+  void _onAuthChanged() {
+    final bool agoraAdmin = _authService.isAdmin;
+    if (_eraAdmin && !agoraAdmin && mounted) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
+      });
+    }
+    _eraAdmin = agoraAdmin;
   }
 
   @override
   void dispose() {
+    _authService.removeListener(_onAuthChanged);
     if (_ownsOcorrenciaService) {
       _ocorrenciaService.dispose();
     }
@@ -129,7 +144,9 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
     });
 
     try {
-      final String? token = _authService.isLoggedIn ? _authService.token : null;
+      final bool sessaoLocal = _authService.isSessaoLocal;
+      final String? token =
+          (_authService.isLoggedIn && !sessaoLocal) ? _authService.token : null;
       final List<OcorrenciaModel> lista = await _ocorrenciaService
           .listarOcorrencias(token: token);
 
@@ -322,6 +339,7 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
       await _authService.logout();
       _limparEstadoSensivelEmMemoria();
       if (!mounted) return;
+      Navigator.of(context).popUntil((Route<dynamic> r) => r.isFirst);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(

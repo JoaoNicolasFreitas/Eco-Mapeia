@@ -361,8 +361,7 @@ class AdminService extends ChangeNotifier {
     }
 
     final String perfilNorm = UsuarioModel.normalizarPerfil(perfil);
-    final bool estaEditandoPropriaConta =
-        atual.id == admin.idUsuario || atual.email == admin.email;
+    final bool estaEditandoPropriaConta = atual.email == admin.email;
     if (estaEditandoPropriaConta && (!ativo || perfilNorm != 'ADMIN')) {
       throw const AdminValidationException(
         'Você não pode desativar ou remover o perfil Administrador da própria conta.',
@@ -444,7 +443,7 @@ class AdminService extends ChangeNotifier {
     }
     final AdminUsuario alvo = _usuarios[idx];
 
-    if (alvo.id == admin.idUsuario || alvo.email == admin.email) {
+    if (alvo.email == admin.email) {
       throw const AdminValidationException(
         'Você não pode excluir a própria conta administradora.',
       );
@@ -619,11 +618,15 @@ class AdminService extends ChangeNotifier {
     required UsuarioModel? ator,
     required String acao,
     required String resumo,
+    String? emailAnterior,
   }) async {
     final UsuarioModel admin = _exigirAdmin(ator);
-    // Sincroniza nome/e-mail no diretório caso o perfil do admin tenha mudado
+    final String emailBusca = SegurancaValidators.normalizarEmail(
+      emailAnterior ?? admin.email,
+    );
+    // Sincroniza nome/e-mail no diretório apenas para o e-mail real do admin
     final int idx = _usuarios.indexWhere(
-      (AdminUsuario u) => u.id == admin.idUsuario || u.email == admin.email,
+      (AdminUsuario u) => u.email == emailBusca,
     );
     if (idx >= 0) {
       final List<AdminUsuario> copia = List<AdminUsuario>.from(_usuarios);
@@ -817,10 +820,13 @@ class AdminService extends ChangeNotifier {
       'brasília': 'Brasília',
       'muchila': 'Muchila',
       'feira x': 'Feira X',
-      'sob': 'Sobradinho',
+      'sobradinho': 'Sobradinho',
     };
     for (final MapEntry<String, String> entry in palavrasRegiao.entries) {
-      if (desc.contains(entry.key)) return entry.value;
+      final RegExp padrao = RegExp(
+        '(^|[^a-z0-9à-ÿ])${RegExp.escape(entry.key)}(\$|[^a-z0-9à-ÿ])',
+      );
+      if (padrao.hasMatch(desc)) return entry.value;
     }
 
     if (item.latitude >= -12.255 && item.longitude >= -38.958) {

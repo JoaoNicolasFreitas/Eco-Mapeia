@@ -39,6 +39,8 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
     final TextEditingController emailCtrl = TextEditingController(
       text: usuario.email,
     );
+    final String emailAnterior = usuario.email;
+    bool salvando = false;
     String? erro;
 
     final bool? salvo = await showModalBottomSheet<bool>(
@@ -143,32 +145,61 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
                                 backgroundColor: EcoThemeTokens.forest,
                                 foregroundColor: Colors.white,
                               ),
-                              onPressed: () async {
-                                if (!(formKey.currentState?.validate() ??
-                                    false)) {
-                                  return;
-                                }
-                                try {
-                                  await widget.authService
-                                      .atualizarDadosPerfilLocal(
-                                        nome: nomeCtrl.text,
-                                        email: emailCtrl.text,
-                                      );
-                                  await widget.adminService
-                                      .registrarEventoPerfil(
-                                        ator: widget.authService.usuario,
-                                        acao: 'EDITAR_PERFIL_ADMIN',
-                                        resumo:
-                                            'Dados do perfil administrativo atualizados.',
-                                      );
-                                  if (modalContext.mounted) {
-                                    Navigator.of(modalContext).pop(true);
-                                  }
-                                } catch (e) {
-                                  setModalState(() => erro = e.toString());
-                                }
-                              },
-                              child: const Text('Salvar alterações'),
+                              onPressed: salvando
+                                  ? null
+                                  : () async {
+                                      if (!(formKey.currentState?.validate() ??
+                                          false)) {
+                                        return;
+                                      }
+                                      final String novoEmailNorm =
+                                          SegurancaValidators.normalizarEmail(
+                                            emailCtrl.text,
+                                          );
+                                      final bool emailDuplicado =
+                                          novoEmailNorm != emailAnterior &&
+                                          widget.adminService.usuarios.any(
+                                            (AdminUsuario u) =>
+                                                u.email == novoEmailNorm,
+                                          );
+                                      if (emailDuplicado) {
+                                        setModalState(
+                                          () => erro =
+                                              'Já existe outro usuário cadastrado com este e-mail.',
+                                        );
+                                        return;
+                                      }
+                                      setModalState(() {
+                                        salvando = true;
+                                        erro = null;
+                                      });
+                                      try {
+                                        await widget.authService
+                                            .atualizarDadosPerfilLocal(
+                                              nome: nomeCtrl.text,
+                                              email: emailCtrl.text,
+                                            );
+                                        await widget.adminService
+                                            .registrarEventoPerfil(
+                                              ator: widget.authService.usuario,
+                                              acao: 'EDITAR_PERFIL_ADMIN',
+                                              resumo:
+                                                  'Dados do perfil administrativo atualizados.',
+                                              emailAnterior: emailAnterior,
+                                            );
+                                        if (modalContext.mounted) {
+                                          Navigator.of(modalContext).pop(true);
+                                        }
+                                      } catch (e) {
+                                        setModalState(() {
+                                          salvando = false;
+                                          erro = e.toString();
+                                        });
+                                      }
+                                    },
+                              child: Text(
+                                salvando ? 'Salvando...' : 'Salvar alterações',
+                              ),
                             ),
                           ),
                         ],
@@ -202,6 +233,7 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
     final TextEditingController atualCtrl = TextEditingController();
     final TextEditingController novaCtrl = TextEditingController();
     final TextEditingController confirmarCtrl = TextEditingController();
+    bool salvando = false;
     String? erro;
 
     final bool? alterada = await showModalBottomSheet<bool>(
@@ -329,13 +361,19 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
                                 backgroundColor: EcoThemeTokens.forest,
                                 foregroundColor: Colors.white,
                               ),
-                              onPressed: !widget.authService.isSessaoLocal
+                              onPressed:
+                                  (!widget.authService.isSessaoLocal ||
+                                      salvando)
                                   ? null
                                   : () async {
                                       if (!(formKey.currentState?.validate() ??
                                           false)) {
                                         return;
                                       }
+                                      setModalState(() {
+                                        salvando = true;
+                                        erro = null;
+                                      });
                                       try {
                                         await widget.authService
                                             .alterarSenhaAdmin(
@@ -353,12 +391,15 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
                                           Navigator.of(modalContext).pop(true);
                                         }
                                       } catch (e) {
-                                        setModalState(
-                                          () => erro = e.toString(),
-                                        );
+                                        setModalState(() {
+                                          salvando = false;
+                                          erro = e.toString();
+                                        });
                                       }
                                     },
-                              child: const Text('Atualizar senha'),
+                              child: Text(
+                                salvando ? 'Atualizando...' : 'Atualizar senha',
+                              ),
                             ),
                           ),
                         ],
@@ -396,6 +437,9 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
         widget.adminService,
       ]),
       builder: (BuildContext context, _) {
+        if (!widget.authService.isAdmin) {
+          return const Scaffold(backgroundColor: EcoThemeTokens.surface);
+        }
         final UsuarioModel? usuario = widget.authService.usuario;
         final RelatorioMetricasAdmin metricas =
             widget.adminService.gerarMetricas();
