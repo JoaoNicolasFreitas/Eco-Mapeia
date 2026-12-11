@@ -96,21 +96,28 @@ void main() {
       await tester.tap(find.text('ENTRAR'));
       await tester.pumpAndSettle();
 
-      // Deve redirecionar automaticamente para o AdminShellScreen
+      // Deve redirecionar automaticamente para o AdminShellScreen na aba Início (Painel Administrativo)
       expect(find.byType(AdminShellScreen), findsOneWidget);
       expect(find.text('Painel Administrativo'), findsOneWidget);
+      expect(find.text('Visão Geral do Sistema'), findsOneWidget);
+      expect(find.text('Gerenciar Usuários'), findsOneWidget);
       expect(find.text('Relatórios'), findsWidgets);
+      expect(find.text('Configurações'), findsWidgets);
 
-      // Navega entre as 4 abas do AdminShellScreen
-      await tester.tap(find.text('Início').last);
+      // Aba Configurações exibe diretamente Minha Conta (Admin) (Imagem 2)
+      await tester.tap(find.text('Configurações').last);
       await tester.pumpAndSettle();
-      expect(find.text('Dashboard Administrativo'), findsOneWidget);
+      expect(find.text('Minha Conta (Admin)'), findsOneWidget);
+      expect(find.text('Editar Perfil'), findsOneWidget);
+      expect(find.text('Sair da Conta'), findsOneWidget);
 
+      // Aba Relatórios exibe tela de Relatórios
       await tester.tap(find.text('Relatórios').last);
       await tester.pumpAndSettle();
       expect(find.text('Geral'), findsOneWidget);
 
-      await tester.tap(find.text('Admin').last);
+      // Volta para Início (Painel Administrativo com pílulas)
+      await tester.tap(find.text('Início').last);
       await tester.pumpAndSettle();
       expect(find.text('Gerenciar Usuários'), findsOneWidget);
 
@@ -193,14 +200,19 @@ void main() {
         reason: errosLayout.join('\n---\n'),
       );
 
-      for (final String aba in <String>['Início', 'Mapa', 'Relatórios', 'Admin']) {
+      for (final String aba in <String>[
+        'Início',
+        'Mapa',
+        'Relatórios',
+        'Configurações',
+      ]) {
         await tester.tap(find.text(aba).last);
         await tester.pumpAndSettle();
         final Object? errAba = tester.takeException();
         expect(
           errAba,
           isNull,
-          reason: errAba is FlutterError ? errAba.toStringDeep() : '$errAba',
+          reason: errosLayout.join('\n---\n'),
         );
       }
 

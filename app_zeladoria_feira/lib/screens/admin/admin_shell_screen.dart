@@ -9,12 +9,15 @@ import '../../services/ocorrencia_service.dart';
 import '../../widgets/admin/admin_ocorrencia_detalhes_sheet.dart';
 import '../../widgets/eco_header_curvo.dart';
 import '../tabs/mapa_tab.dart';
-import 'admin_dashboard_tab.dart';
 import 'admin_gestao_tab.dart';
 import 'admin_perfil_screen.dart';
 import 'admin_relatorios_tab.dart';
 
-/// Shell principal do Painel Administrativo (4 abas inferiores: Início, Mapa, Relatórios, Admin).
+/// Shell principal do Painel Administrativo:
+/// - Aba 0 (Início): Painel Administrativo (Visão Geral + Usuários, Ocorrências, Categorias, Configurações do Sistema, Auditoria + Ações Rápidas)
+/// - Aba 1 (Mapa): Mapa interativo de ocorrências com moderação
+/// - Aba 2 (Relatórios): Relatórios, gráficos e exportação em PDF
+/// - Aba 3 (Configurações): Minha Conta (Admin) — perfil, senha, notificações, sobre e sair
 class AdminShellScreen extends StatefulWidget {
   const AdminShellScreen({
     super.key,
@@ -27,7 +30,7 @@ class AdminShellScreen extends StatefulWidget {
     this.carregandoOcorrencias = false,
     this.onCentralizarGps,
     this.onAtualizarOcorrencias,
-    this.abaInicial = 3,
+    this.abaInicial = 0,
   });
 
   final AuthService authService;
@@ -62,22 +65,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
   }
 
   void _abrirPerfilAdmin() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => AdminPerfilScreen(
-          authService: widget.authService,
-          adminService: widget.adminService,
-          onConfirmarLogout: widget.onConfirmarLogout,
-          onAbrirConfiguracoes: () {
-            if (!mounted) return;
-            setState(() {
-              _abaAtual = 3;
-              _secaoGestao = AdminSecaoGestao.configuracoes;
-            });
-          },
-        ),
-      ),
-    );
+    setState(() => _abaAtual = 3);
   }
 
   void _abrirDetalhesOcorrenciaAdmin(OcorrenciaModel ocorrencia) {
@@ -168,18 +156,14 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
                         child: IndexedStack(
                           index: _abaAtual,
                           children: <Widget>[
-                            AdminDashboardTab(
+                            AdminGestaoTab(
                               adminService: widget.adminService,
                               authService: widget.authService,
-                              carregando: widget.carregandoOcorrencias,
+                              secaoAtiva: _secaoGestao,
+                              onSecaoChanged: (AdminSecaoGestao nova) =>
+                                  setState(() => _secaoGestao = nova),
                               onAtualizar: _atualizarDados,
                               onAbrirPerfil: _abrirPerfilAdmin,
-                              onIrParaGestao: (AdminSecaoGestao secao) {
-                                setState(() {
-                                  _secaoGestao = secao;
-                                  _abaAtual = 3;
-                                });
-                              },
                               onIrParaRelatorios: () =>
                                   setState(() => _abaAtual = 2),
                               onAbrirOcorrencia: _abrirDetalhesOcorrenciaAdmin,
@@ -202,7 +186,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
                               onRegistrarOcorrencia: () async {
                                 setState(() {
                                   _secaoGestao = AdminSecaoGestao.ocorrencias;
-                                  _abaAtual = 3;
+                                  _abaAtual = 0;
                                 });
                               },
                               onSelecionarOcorrencia:
@@ -210,7 +194,7 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
                               onAbrirNotificacoes: () {
                                 setState(() {
                                   _secaoGestao = AdminSecaoGestao.ocorrencias;
-                                  _abaAtual = 3;
+                                  _abaAtual = 0;
                                 });
                               },
                             ),
@@ -221,17 +205,18 @@ class _AdminShellScreenState extends State<AdminShellScreen> {
                               onVoltarInicio: () =>
                                   setState(() => _abaAtual = 0),
                             ),
-                            AdminGestaoTab(
-                              adminService: widget.adminService,
+                            AdminPerfilScreen(
                               authService: widget.authService,
-                              secaoAtiva: _secaoGestao,
-                              onSecaoChanged: (AdminSecaoGestao nova) =>
-                                  setState(() => _secaoGestao = nova),
-                              onAtualizar: _atualizarDados,
-                              onAbrirPerfil: _abrirPerfilAdmin,
-                              onIrParaRelatorios: () =>
-                                  setState(() => _abaAtual = 2),
-                              onAbrirOcorrencia: _abrirDetalhesOcorrenciaAdmin,
+                              adminService: widget.adminService,
+                              onConfirmarLogout: widget.onConfirmarLogout,
+                              modoAba: true,
+                              onVoltarTap: () => setState(() => _abaAtual = 0),
+                              onAbrirConfiguracoes: () {
+                                setState(() {
+                                  _secaoGestao = AdminSecaoGestao.configuracoes;
+                                  _abaAtual = 0;
+                                });
+                              },
                             ),
                           ],
                         ),
@@ -268,7 +253,7 @@ class _AdminBottomNavBar extends StatelessWidget {
         (rotulo: 'Início', icone: Icons.home_rounded),
         (rotulo: 'Mapa', icone: Icons.location_on_rounded),
         (rotulo: 'Relatórios', icone: Icons.bar_chart_rounded),
-        (rotulo: 'Admin', icone: Icons.settings_rounded),
+        (rotulo: 'Configurações', icone: Icons.settings_rounded),
       ];
 
   @override

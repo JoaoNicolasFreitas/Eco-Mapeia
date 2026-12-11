@@ -11,7 +11,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:app_zeladoria_feira/models/admin_models.dart';
 import 'package:app_zeladoria_feira/models/ocorrencia_model.dart';
 import 'package:app_zeladoria_feira/models/usuario_model.dart';
-import 'package:app_zeladoria_feira/screens/admin/admin_perfil_screen.dart';
 import 'package:app_zeladoria_feira/screens/admin/admin_shell_screen.dart';
 import 'package:app_zeladoria_feira/screens/eco_mapeia_shell_screen.dart';
 import 'package:app_zeladoria_feira/services/admin_pdf_service.dart';
@@ -115,16 +114,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Abre Minha Conta (Admin) empilhada sobre AdminShellScreen
-      await tester.tap(find.text('Admin').first);
+      // Abre tela secundária de edição de usuário empilhada sobre AdminShellScreen
+      await tester.ensureVisible(find.byTooltip('Editar usuário').first);
       await tester.pumpAndSettle();
-      expect(find.byType(AdminPerfilScreen), findsOneWidget);
+      await tester.tap(find.byTooltip('Editar usuário').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Editar Usuário'), findsOneWidget);
 
       // Logout disparado fora do botão (ex: expiração de sessão)
       await auth.logout();
       await tester.pumpAndSettle();
 
-      expect(find.byType(AdminPerfilScreen), findsNothing);
+      expect(find.text('Editar Usuário'), findsNothing);
       expect(find.byType(AdminShellScreen), findsNothing);
     },
   );

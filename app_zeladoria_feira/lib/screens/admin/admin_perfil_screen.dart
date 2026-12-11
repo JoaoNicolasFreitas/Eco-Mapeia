@@ -8,7 +8,7 @@ import '../../utils/seguranca_validators.dart';
 import '../../widgets/eco_header_curvo.dart';
 import '../sobre_onboarding_screen.dart';
 
-/// Tela "Minha Conta (Admin)" inspirada na Imagem 2 (esquerda).
+/// Tela "Minha Conta (Admin)" fiel à imagem de referência (usada na aba Configurações do admin).
 class AdminPerfilScreen extends StatefulWidget {
   const AdminPerfilScreen({
     super.key,
@@ -16,12 +16,16 @@ class AdminPerfilScreen extends StatefulWidget {
     required this.adminService,
     required this.onConfirmarLogout,
     this.onAbrirConfiguracoes,
+    this.onVoltarTap,
+    this.modoAba = false,
   });
 
   final AuthService authService;
   final AdminService adminService;
   final Future<void> Function() onConfirmarLogout;
   final VoidCallback? onAbrirConfiguracoes;
+  final VoidCallback? onVoltarTap;
+  final bool modoAba;
 
   @override
   State<AdminPerfilScreen> createState() => _AdminPerfilScreenState();
@@ -438,7 +442,9 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
       ]),
       builder: (BuildContext context, _) {
         if (!widget.authService.isAdmin) {
-          return const Scaffold(backgroundColor: EcoThemeTokens.surface);
+          return widget.modoAba
+              ? const ColoredBox(color: EcoThemeTokens.surface)
+              : const Scaffold(backgroundColor: EcoThemeTokens.surface);
         }
         final UsuarioModel? usuario = widget.authService.usuario;
         final RelatorioMetricasAdmin metricas =
@@ -446,40 +452,86 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
         final ConfiguracoesSistemaAdmin config =
             widget.adminService.configuracoes;
 
-        return Scaffold(
-          backgroundColor: EcoThemeTokens.surface,
-          body: Column(
-            children: <Widget>[
-              EcoHeaderCurvo(
-                tituloSimples: 'Minha Conta (Admin)',
-                mostrarBotaoVoltar: true,
-                onVoltarTap: () => Navigator.of(context).maybePop(),
-                acaoDireitaCustom: widget.onAbrirConfiguracoes != null
-                    ? IconButton(
-                        tooltip: 'Configurações do sistema',
-                        onPressed: () {
-                          Navigator.of(context).maybePop();
-                          widget.onAbrirConfiguracoes!.call();
-                        },
-                        icon: const Icon(
-                          Icons.settings_outlined,
-                          color: Colors.white,
+        final Widget conteudo = Container(
+          color: EcoThemeTokens.surface,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Column(
+              children: <Widget>[
+                // Cabeçalho curvo verde-floresta com folhas botânicas e avatar sobreposto (fiel à imagem)
+                Stack(
+                  clipBehavior: Clip.none,
+                  alignment: Alignment.topCenter,
+                  children: <Widget>[
+                    SizedBox(
+                      height: 150,
+                      width: double.infinity,
+                      child: CustomPaint(
+                        painter: _HeaderPerfilBotanicoPainter(),
+                        child: SafeArea(
+                          bottom: false,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                            child: Align(
+                              alignment: Alignment.topCenter,
+                              child: Row(
+                                children: <Widget>[
+                                  IconButton(
+                                    tooltip: 'Voltar para Início',
+                                    onPressed:
+                                        widget.onVoltarTap ??
+                                        () => Navigator.of(context).maybePop(),
+                                    icon: const Icon(
+                                      Icons.arrow_back_rounded,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                  const Expanded(
+                                    child: Text(
+                                      'Minha Conta (Admin)',
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 19.5,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                  ),
+                                  if (widget.onAbrirConfiguracoes != null)
+                                    IconButton(
+                                      tooltip: 'Configurações do sistema',
+                                      onPressed: () {
+                                        if (!widget.modoAba) {
+                                          Navigator.of(context).maybePop();
+                                        }
+                                        widget.onAbrirConfiguracoes!.call();
+                                      },
+                                      icon: const Icon(
+                                        Icons.settings_outlined,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  else
+                                    const SizedBox(width: 48),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                      )
-                    : null,
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-                  child: Column(
-                    children: <Widget>[
-                      Stack(
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 84),
+                      child: Stack(
                         clipBehavior: Clip.none,
                         alignment: Alignment.center,
                         children: <Widget>[
                           Container(
-                            width: 92,
-                            height: 92,
+                            width: 100,
+                            height: 100,
                             decoration: BoxDecoration(
                               color: EcoThemeTokens.mintTile,
                               shape: BoxShape.circle,
@@ -490,7 +542,7 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
                               boxShadow: <BoxShadow>[
                                 BoxShadow(
                                   color: EcoThemeTokens.forest.withValues(
-                                    alpha: 0.16,
+                                    alpha: 0.18,
                                   ),
                                   blurRadius: 16,
                                   offset: const Offset(0, 6),
@@ -501,40 +553,46 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
                             child: Text(
                               usuario?.iniciais ?? 'AD',
                               style: const TextStyle(
-                                fontSize: 30,
+                                fontSize: 32,
                                 fontWeight: FontWeight.w800,
                                 color: EcoThemeTokens.headerDark,
                               ),
                             ),
                           ),
                           Positioned(
-                            bottom: 0,
-                            right: -4,
+                            bottom: 2,
+                            right: -2,
                             child: Container(
-                              padding: const EdgeInsets.all(5),
+                              padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: EcoThemeTokens.forest,
+                                color: EcoThemeTokens.headerDark,
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: Colors.white,
-                                  width: 2,
+                                  width: 2.2,
                                 ),
                               ),
                               child: const Icon(
                                 Icons.verified_user_rounded,
-                                size: 16,
+                                size: 17,
                                 color: Colors.white,
                               ),
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                  child: Column(
+                    children: <Widget>[
                       Text(
                         usuario?.nome ?? 'Administrador EcoMapeia',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 21,
+                          fontSize: 22,
                           fontWeight: FontWeight.w800,
                           color: EcoThemeTokens.ink,
                         ),
@@ -558,12 +616,16 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
                               color: EcoThemeTokens.limeBrand,
                             ),
                             const SizedBox(width: 6),
-                            Text(
-                              usuario?.rotuloPerfil ?? 'Administrador',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
+                            Flexible(
+                              child: Text(
+                                usuario?.rotuloPerfil ?? 'Administrador',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
@@ -620,7 +682,7 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
                       _CardAcaoPerfil(
                         icone: Icons.person_outline_rounded,
                         titulo: 'Editar Perfil',
-                        subtitulo: 'Atualize seu nome e e-mail',
+                        subtitulo: 'Atualize suas informações',
                         onTap: _abrirEditarPerfil,
                       ),
                       const SizedBox(height: 10),
@@ -699,7 +761,8 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
                         onTap: () async {
                           await widget.onConfirmarLogout();
                           if (context.mounted &&
-                              !widget.authService.isLoggedIn) {
+                              !widget.authService.isLoggedIn &&
+                              !widget.modoAba) {
                             Navigator.of(context).popUntil(
                               (Route<dynamic> r) => r.isFirst,
                             );
@@ -709,10 +772,15 @@ class _AdminPerfilScreenState extends State<AdminPerfilScreen> {
                     ],
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         );
+
+        if (widget.modoAba) {
+          return conteudo;
+        }
+        return Scaffold(backgroundColor: EcoThemeTokens.surface, body: conteudo);
       },
     );
   }
@@ -841,4 +909,68 @@ class _CardAcaoPerfil extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Cabeçalho curvo verde-floresta com ondas e folhas botânicas sutis (Imagem 2).
+class _HeaderPerfilBotanicoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+
+    // Onda verde-clara de apoio
+    final Paint lightWave = Paint()
+      ..color = EcoThemeTokens.waveLight.withValues(alpha: 0.72)
+      ..style = PaintingStyle.fill;
+    final Path wavePath = Path()
+      ..moveTo(0, h * 0.76)
+      ..quadraticBezierTo(w * 0.25, h * 0.62, w * 0.50, h * 0.78)
+      ..quadraticBezierTo(w * 0.78, h * 0.94, w, h * 0.72)
+      ..lineTo(w, 0)
+      ..lineTo(0, 0)
+      ..close();
+    canvas.drawPath(wavePath, lightWave);
+
+    // Fundo principal verde-floresta curvo
+    final Paint darkGrad = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: <Color>[EcoThemeTokens.headerDark, EcoThemeTokens.forest],
+      ).createShader(Rect.fromLTWH(0, 0, w, h))
+      ..style = PaintingStyle.fill;
+    final Path darkPath = Path()
+      ..moveTo(0, h * 0.70)
+      ..quadraticBezierTo(w * 0.25, h * 0.54, w * 0.52, h * 0.68)
+      ..quadraticBezierTo(w * 0.78, h * 0.80, w, h * 0.62)
+      ..lineTo(w, 0)
+      ..lineTo(0, 0)
+      ..close();
+    canvas.drawPath(darkPath, darkGrad);
+
+    // Folhas botânicas sutis na esquerda
+    final Paint leafPaint = Paint()
+      ..color = const Color(0xFF43A047).withValues(alpha: 0.75)
+      ..style = PaintingStyle.fill;
+    final Path leafLeft = Path()
+      ..moveTo(w * 0.04, h * 0.92)
+      ..quadraticBezierTo(w * 0.08, h * 0.54, w * 0.21, h * 0.60)
+      ..quadraticBezierTo(w * 0.16, h * 0.88, w * 0.04, h * 0.92)
+      ..close();
+    canvas.drawPath(leafLeft, leafPaint);
+
+    // Folhas botânicas sutis na direita
+    final Paint leafRightPaint = Paint()
+      ..color = const Color(0xFF2E7D32).withValues(alpha: 0.70)
+      ..style = PaintingStyle.fill;
+    final Path leafRight = Path()
+      ..moveTo(w * 0.96, h * 0.86)
+      ..quadraticBezierTo(w * 0.92, h * 0.52, w * 0.80, h * 0.62)
+      ..quadraticBezierTo(w * 0.86, h * 0.82, w * 0.96, h * 0.86)
+      ..close();
+    canvas.drawPath(leafRight, leafRightPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -36,13 +36,17 @@ flowchart TD
     T1 --> S2["AjudaScreen / ContatosScreen / ContaScreen / SobreOnboardingScreen"]
     T4 --> S2
     T3 --> S3["DetalhesOcorrenciaSheet"]
-    D -- "Login com conta ADMIN" --> ADM["AdminShellScreen\n(Início | Mapa | Relatórios | Admin)"]
-    ADM -- "Admin v / Sair da Conta" --> D
+    D -- "Login com conta ADMIN" --> ADM["AdminShellScreen\n(Início | Mapa | Relatórios | Configurações)"]
+    ADM -- "Configurações → Sair da Conta" --> D
 ```
 
 ## Painel Administrativo (`AdminShellScreen`)
 
-- Quando `authService.isLoggedIn && authService.isAdmin`, o `EcoMapeiaShellScreen` direciona automaticamente a interface para o **`AdminShellScreen`**, mantendo 4 abas dedicadas: **Início** (Dashboard executivo com KPIs, gráficos e pendências), **Mapa** (`MapaTab` conectado ao `AdminOcorrenciaDetalhesSheet`), **Relatórios** (filtros por período, gráficos nativos em `CustomPainter`, distribuição por região e exportação real em **PDF** via `AdminPdfService`) e **Admin** (pílulas *Usuários*, *Ocorrências*, *Categorias*, *Configurações* e *Auditoria*, mais *Ações Rápidas* e atalho para `AdminPerfilScreen`).
+- Quando `authService.isLoggedIn && authService.isAdmin`, o `EcoMapeiaShellScreen` direciona automaticamente a interface para o **`AdminShellScreen`**, abrindo diretamente na aba **Início** e mantendo 4 abas dedicadas fiéis aos modelos visuais:
+  - **Início** (`AdminGestaoTab`): *Painel Administrativo* com *Visão Geral do Sistema*, pílulas *Usuários*, *Ocorrências*, *Categorias*, *Configurações* (do sistema / Modo de Manutenção) e *Auditoria*, mais *Ações Rápidas* e atalho `Admin v` para o perfil.
+  - **Mapa** (`MapaTab`): mapa interativo conectado ao `AdminOcorrenciaDetalhesSheet`.
+  - **Relatórios** (`AdminRelatoriosTab`): filtros por período, gráficos nativos em `CustomPainter`, distribuição por região e exportação real em **PDF** via `AdminPdfService`.
+  - **Configurações** (`AdminPerfilScreen`): *Minha Conta (Admin)* com avatar, badge *Administrador*, 3 KPIs rápidos, *Editar Perfil*, *Alterar Senha*, *Notificações do Sistema*, *Sobre o EcoMapeia* e *Sair da Conta*.
 - **`AdminService`** (`ChangeNotifier`) centraliza a camada híbrida preparada para backend: sincroniza ocorrências da API EC2 com sobreposições locais persistidas, gerencia usuários integrados ao login local, categorias (protegendo as 5 NBR 10.004), configurações do sistema (incluindo *Modo de Manutenção* refletido no shell cidadão) e trilha de auditoria automática.
 
 ## Gestão de Estado Compartilhado
