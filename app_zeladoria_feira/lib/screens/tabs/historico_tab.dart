@@ -56,7 +56,7 @@ class _HistoricoTabState extends State<HistoricoTab> {
           return (widget.estaLogado && item.meuVoto != null) ||
               st.contains('RECOLHIDO') ||
               st.contains('COLETADO') ||
-              st.contains('RESOLVIDO') ||
+              st.contains('RESOLVID') ||
               st.contains('CONCLUIDO') ||
               st.contains('CONCLUÍDO');
         }).toList();
@@ -145,12 +145,20 @@ class _HistoricoTabState extends State<HistoricoTab> {
     final String s = statusBruto.trim().toUpperCase();
     if (s.contains('RECOLHIDO') ||
         s.contains('COLETADO') ||
-        s.contains('RESOLVIDO')) {
+        s.contains('RESOLVID')) {
       return const _VisualStatus(
         rotulo: 'Resolvido',
         fundo: Color(0xFFDDF5E3),
         corTexto: Color(0xFF15803D),
         icone: Icons.check_rounded,
+      );
+    }
+    if (s.contains('INVALID')) {
+      return const _VisualStatus(
+        rotulo: 'Invalidada',
+        fundo: Color(0xFFE2E8F0),
+        corTexto: Color(0xFF475569),
+        icone: Icons.block_rounded,
       );
     }
     if (s.contains('ROTA') || s.contains('ANALISE') || s.contains('ANÁLISE')) {

@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants/categorias_residuos.dart';
 import '../models/ocorrencia_model.dart';
+import '../services/admin_pdf_service.dart';
+import '../services/admin_service.dart';
 import '../services/auth_service.dart';
 import '../services/configuracoes_service.dart';
 import '../services/ocorrencia_service.dart';
@@ -15,6 +17,7 @@ import '../utils/seguranca_validators.dart';
 import '../widgets/detalhes_ocorrencia_sheet.dart';
 import '../widgets/eco_header_curvo.dart';
 import '../widgets/nova_denuncia_sheet.dart';
+import 'admin/admin_shell_screen.dart';
 import 'ajuda_screen.dart';
 import 'auth_screen.dart';
 import 'conta_screen.dart';
@@ -30,6 +33,8 @@ class EcoMapeiaShellScreen extends StatefulWidget {
     super.key,
     this.ocorrenciaService,
     this.authService,
+    this.adminService,
+    this.adminPdfService = const AdminPdfService(),
     this.configuracoesService = const ConfiguracoesService(),
     this.validarSessaoNoServidor = true,
     this.obterPosicaoGpsOverride,
@@ -38,6 +43,8 @@ class EcoMapeiaShellScreen extends StatefulWidget {
 
   final OcorrenciaService? ocorrenciaService;
   final AuthService? authService;
+  final AdminService? adminService;
+  final AdminPdfService adminPdfService;
   final ConfiguracoesService configuracoesService;
   final bool validarSessaoNoServidor;
   final Future<Position> Function()? obterPosicaoGpsOverride;
@@ -52,8 +59,10 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
 
   late final OcorrenciaService _ocorrenciaService;
   late final AuthService _authService;
+  late final AdminService _adminService;
   late final bool _ownsOcorrenciaService;
   late final bool _ownsAuthService;
+  late final bool _ownsAdminService;
 
   int _abaAtual = 0;
   int _versaoCarga = 0;
@@ -73,8 +82,10 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
     super.initState();
     _ownsOcorrenciaService = widget.ocorrenciaService == null;
     _ownsAuthService = widget.authService == null;
+    _ownsAdminService = widget.adminService == null;
     _ocorrenciaService = widget.ocorrenciaService ?? OcorrenciaService();
     _authService = widget.authService ?? AuthService();
+    _adminService = widget.adminService ?? AdminService(authService: _authService);
     _inicializar();
   }
 
@@ -85,6 +96,9 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
     }
     if (_ownsAuthService) {
       _authService.dispose();
+    }
+    if (_ownsAdminService) {
+      _adminService.dispose();
     }
     super.dispose();
   }
@@ -98,6 +112,7 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
       });
     }
 
+    await _adminService.inicializar();
     await _authService.carregarSessao(
       validarNoServidor: widget.validarSessaoNoServidor,
     );
@@ -130,6 +145,7 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
       }
 
       if (!mounted || versaoAtual != _versaoCarga) return;
+      _adminService.sincronizarOcorrenciasApi(lista);
       setState(() {
         _ocorrencias = lista;
         _minhasOcorrencias = minhas;
@@ -424,6 +440,12 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
   }
 
   Future<void> _iniciarFluxoDenuncia() async {
+    if (_adminService.configuracoes.modoManutencao) {
+      _exibirSnackBarErro(
+        'O registro de novas denúncias está temporariamente pausado durante a manutenção.',
+      );
+      return;
+    }
     if (_processandoAcao) return;
     setState(() => _processandoAcao = true);
 
@@ -678,10 +700,29 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: _authService,
+      listenable: Listenable.merge(<Listenable>[_authService, _adminService]),
       builder: (BuildContext context, _) {
+        if (_authService.isLoggedIn && _authService.isAdmin) {
+          return AdminShellScreen(
+            authService: _authService,
+            ocorrenciaService: _ocorrenciaService,
+            adminService: _adminService,
+            pdfService: widget.adminPdfService,
+            posicaoUsuario: _posicaoUsuario,
+            carregandoOcorrencias: _carregandoOcorrencias,
+            onCentralizarGps: _centralizarNoUsuario,
+            onAtualizarOcorrencias: _carregarDados,
+            onConfirmarLogout: _confirmarLogout,
+          );
+        }
+
+        final List<OcorrenciaModel> ocorrenciasVisiveis = _adminService
+            .aplicarSobreposicoesPublicas(_ocorrencias);
+        final List<OcorrenciaModel> minhasVisiveis = _adminService
+            .aplicarSobreposicoesPublicas(_minhasOcorrencias);
         final bool temNotificacoes =
-            _preferencias.notificacoesAtivas && _ocorrencias.isNotEmpty;
+            _preferencias.notificacoesAtivas && ocorrenciasVisiveis.isNotEmpty;
+        final bool modoManutencao = _adminService.configuracoes.modoManutencao;
 
         return Scaffold(
           backgroundColor: const Color(0xFFE5F3E8),
@@ -737,12 +778,73 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
                       : Clip.none,
                   child: Column(
                     children: <Widget>[
+                      if (modoManutencao)
+                        Material(
+                          color: const Color(0xFFFEF3C7),
+                          child: SafeArea(
+                            bottom: false,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              child: Row(
+                                children: <Widget>[
+                                  const Icon(
+                                    Icons.engineering_rounded,
+                                    color: Color(0xFFB45309),
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      _adminService
+                                          .configuracoes
+                                          .mensagemManutencao,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF92400E),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  TextButton(
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    onPressed: () => _abrirTelaAuth(
+                                      mensagemContexto:
+                                          'Entre com uma conta administradora para gerenciar o sistema.',
+                                    ),
+                                    child: const Text(
+                                      'Acesso Administrativo',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: EcoThemeTokens.headerDark,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                       Expanded(
                         child: IndexedStack(
                           index: _abaAtual,
                           children: <Widget>[
                             InicioTab(
-                              ocorrencias: _ocorrencias,
+                              ocorrencias: ocorrenciasVisiveis,
                               posicaoUsuario: _posicaoUsuario,
                               carregando: _carregandoOcorrencias,
                               processandoAcao: _processandoAcao,
@@ -760,7 +862,7 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
                                   setState(() => _abaAtual = 1),
                             ),
                             MapaTab(
-                              ocorrencias: _ocorrencias,
+                              ocorrencias: ocorrenciasVisiveis,
                               posicaoUsuario: _posicaoUsuario,
                               carregando: _carregandoOcorrencias,
                               processandoAcao: _processandoAcao,
@@ -772,8 +874,8 @@ class _EcoMapeiaShellScreenState extends State<EcoMapeiaShellScreen> {
                               onAbrirNotificacoes: _abrirPainelNotificacoes,
                             ),
                             HistoricoTab(
-                              ocorrencias: _ocorrencias,
-                              minhasOcorrencias: _minhasOcorrencias,
+                              ocorrencias: ocorrenciasVisiveis,
+                              minhasOcorrencias: minhasVisiveis,
                               erroMinhas: _erroMinhas,
                               estaLogado: _authService.isLoggedIn,
                               carregando: _carregandoOcorrencias,

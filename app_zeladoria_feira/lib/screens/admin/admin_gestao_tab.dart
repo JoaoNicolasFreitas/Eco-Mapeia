@@ -832,12 +832,17 @@ class _AdminGestaoTabState extends State<AdminGestaoTab> {
                     : null,
                 icon: const Icon(Icons.arrow_back_rounded, size: 18),
               ),
-              Text(
-                'Página ${paginaAtual + 1} de $totalPaginas',
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: EcoThemeTokens.ink,
+              Flexible(
+                child: Text(
+                  'Página ${paginaAtual + 1} de $totalPaginas',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: EcoThemeTokens.ink,
+                  ),
                 ),
               ),
               IconButton(
@@ -1090,11 +1095,16 @@ class _AdminGestaoTabState extends State<AdminGestaoTab> {
                     : null,
                 icon: const Icon(Icons.arrow_back_rounded, size: 18),
               ),
-              Text(
-                'Página ${paginaAtual + 1} de $totalPaginas',
-                style: const TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  'Página ${paginaAtual + 1} de $totalPaginas',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               IconButton(
